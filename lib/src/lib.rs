@@ -88,11 +88,4 @@ pub fn render_battle(d: &mut RaylibDrawHandle, state: &mut State) {
         font_size,
         Color::WHITE,
     );
-
-    d.draw_circle(
-        window_width as i32 / 2,
-        window_height as i32 / 2,
-        50.0,
-        Color::PINK,
-    );
 }
