@@ -1,13 +1,37 @@
-// use raylib::prelude::*;
-
 pub mod character;
 pub mod items;
 pub mod types;
 
-use character::player::Player;
-use derive_more::Display;
-use enum_derived::Rand;
-use items::Holdable;
+pub use character::{enemy::*, player::*, *};
+pub use items::*;
+
+pub use derive_more::Display;
+pub use enum_derived::Rand;
+pub use raylib;
+
+pub enum BattleStatus {
+    PlayerTurn,
+    EnemyTurn,
+    PlayerWin,
+    EnemyWin,
+}
+
+pub struct BattleState {
+    pub status: BattleStatus,
+    pub player: Player,
+    pub enemy: Enemy,
+    pub actions: Vec<&'static str>,
+}
+
+pub struct State {
+    pub battle_state: BattleState,
+}
+
+pub fn push_if_not_max<T>(vec: &mut Vec<T>, item: T, max: usize) {
+    if vec.len() < max {
+        vec.push(item);
+    }
+}
 
 #[derive(Rand, Display, Copy, Clone)]
 pub enum Command {
@@ -82,35 +106,11 @@ pub fn get_damage(player: &Player) -> usize {
     }
 }
 
-// pub fn render() {
-// let (mut rl, thread) = raylib::init()
-//     .resizable()
-//     .title("Dungeon Essentials")
-//     .build();
-// rl.set_target_fps(60);
-
-//     while !rl.window_should_close() {
-//         let window_width = rl.get_screen_width().as_f32();
-//         let window_height = rl.get_screen_height().as_f32();
-
-//         let mut d = rl.begin_drawing(&thread);
-//         d.clear_background(Color::BLACK);
-
-//         let padding = 0.0;
-//         let battle_area = Rectangle::new(
-//             0.0 + padding,
-//             0.0 + padding,
-//             window_width - padding - padding,
-//             window_height * 2.0 / 3.0 - padding - padding,
-//         );
-//         d.draw_rectangle_rec(battle_area, Color::GREEN);
-
-//         let input_area = Rectangle::new(
-//             battle_area.x,
-//             battle_area.height,
-//             battle_area.width,
-//             window_height - battle_area.height,
-//         );
-//         d.draw_rectangle_rec(input_area, Color::RED);
-//     }
+// trait DrawInside {
+//
 // }
+//
+// impl DrawInside for Rectangle {
+//
+// }
+//

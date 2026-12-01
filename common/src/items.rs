@@ -25,36 +25,28 @@ pub enum Holdable {
     Consumable(Consumable),
 }
 
-#[derive(Copy, Clone)]
-pub struct Weapon {
-    pub level: usize,
-    pub base_damage: usize,
-    pub stat_scaling: (Stat, usize),
-    pub hard_damage: usize,
-    pub climb: usize,
-    pub max_level: usize,
-    pub durability: usize,
-    pub max_durability: usize,
-}
-
-pub enum DurabilityStatus {
-    Prime,
-    WornOut1,
-    WornOut2,
-    WornOut3,
-    Broken,
-}
-
-impl Display for DurabilityStatus {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            Self::Prime => write!(f, "Prime"),
-            Self::WornOut1 => write!(f, "Worn Out (1)"),
-            Self::WornOut2 => write!(f, "Worn Out (2)"),
-            Self::WornOut3 => write!(f, "Worn Out (3)"),
-            Self::Broken => write!(f, "Broken"),
+macro_rules! make_holdable {
+    ($($f:ident => $t:ty),*) => {
+        impl Holdable {
+            $(
+                pub fn $f(&mut self) -> Option<$t> {
+                    match self {
+                        Holdable::Weapon(weapon) => Some(weapon.$f()),
+                        Holdable::Shield(shield) => Some(shield.$f()),
+                        Holdable::Consumable(_) => None,
+                    }
+                }
+            )*
         }
-    }
+    };
+}
+
+make_holdable! {
+    get_durability => usize,
+    get_durability_mut => &mut usize,
+    get_max_durability => usize,
+    get_durability_percent => usize,
+    get_durability_status => DurabilityStatus
 }
 
 pub trait ItemDamageable {
@@ -107,15 +99,17 @@ macro_rules! impl_item_damageable {
 }
 
 impl_item_damageable!(Weapon, Armor);
-
 #[derive(Copy, Clone)]
-pub struct Consumable {
-    pub action_cost: usize,
-    pub price: usize,
-    pub effect: Effect,
+pub struct Weapon {
+    pub level: usize,
+    pub base_damage: usize,
+    pub stat_scaling: (Stat, usize),
+    pub hard_damage: usize,
+    pub climb: usize,
+    pub max_level: usize,
+    pub durability: usize,
+    pub max_durability: usize,
 }
-
-pub type Shield = Armor;
 
 impl Default for Weapon {
     fn default() -> Self {
@@ -132,26 +126,31 @@ impl Default for Weapon {
     }
 }
 
-macro_rules! make_holdable {
-    ($($f:ident => $t:ty),*) => {
-        impl Holdable {
-            $(
-                pub fn $f(&mut self) -> Option<$t> {
-                    match self {
-                        Holdable::Weapon(weapon) => Some(weapon.$f()),
-                        Holdable::Shield(shield) => Some(shield.$f()),
-                        Holdable::Consumable(_) => None,
-                    }
-                }
-            )*
-        }
-    };
+pub enum DurabilityStatus {
+    Prime,
+    WornOut1,
+    WornOut2,
+    WornOut3,
+    Broken,
 }
 
-make_holdable! {
-    get_durability => usize,
-    get_durability_mut => &mut usize,
-    get_max_durability => usize,
-    get_durability_percent => usize,
-    get_durability_status => DurabilityStatus
+impl Display for DurabilityStatus {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::Prime => write!(f, "Prime"),
+            Self::WornOut1 => write!(f, "Worn Out (1)"),
+            Self::WornOut2 => write!(f, "Worn Out (2)"),
+            Self::WornOut3 => write!(f, "Worn Out (3)"),
+            Self::Broken => write!(f, "Broken"),
+        }
+    }
 }
+
+#[derive(Copy, Clone)]
+pub struct Consumable {
+    pub action_cost: usize,
+    pub price: usize,
+    pub effect: Effect,
+}
+
+pub type Shield = Armor;

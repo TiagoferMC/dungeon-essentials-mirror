@@ -3,13 +3,7 @@ use std::fmt::Display;
 use derive_more::Display;
 use enum_derived::Rand;
 
-use crate::{
-    character::{
-        enemy::EnemyType::{Bandit, DeathHound, Dragon, Golem, WildDog},
-        Stats,
-    },
-    Command,
-};
+use crate::{character::Stats, Command};
 
 pub struct Enemy {
     pub kind: EnemyType,
@@ -33,11 +27,11 @@ pub enum EnemyType {
 impl Enemy {
     pub fn random() -> Self {
         match EnemyType::rand() {
-            Bandit => Self::bandit(),
-            Dragon => Self::dragon(),
-            Golem => Self::golem(),
-            DeathHound => Self::death_hound(),
-            WildDog => Self::wild_dog(),
+            EnemyType::Bandit => Self::bandit(),
+            EnemyType::Dragon => Self::dragon(),
+            EnemyType::Golem => Self::golem(),
+            EnemyType::DeathHound => Self::death_hound(),
+            EnemyType::WildDog => Self::wild_dog(),
         }
     }
 

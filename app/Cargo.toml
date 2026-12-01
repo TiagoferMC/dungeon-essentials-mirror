@@ -1,0 +1,14 @@
+[package]
+name = "app"
+version = "0.1.0"
+edition = "2024"
+
+[features]
+default = ["reload"]
+reload = ["hot-lib-reloader"]
+
+[dependencies]
+common = { path = "../common" }
+lib = { path = "../lib" }
+hot-lib-reloader = { version = "0.8", optional = true }
+

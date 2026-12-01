@@ -1,6 +1,7 @@
 use std::fmt::Display;
 
-use crate::{character::Stats, items::*};
+use crate::items::*;
+use crate::Stats;
 use derive_more::Display;
 
 pub struct Player {
@@ -12,6 +13,13 @@ pub struct Player {
     pub charge: usize,
     pub essence: usize,
     pub stats: Stats,
+    pub max_actions: usize,
+}
+
+impl Display for Player {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "{}", self.name)
+    }
 }
 
 #[derive(Display)]
@@ -34,10 +42,4 @@ pub struct Inventory {
     pub off_hand: Option<Holdable>,
     // Rest
     pub inventory: [Option<Item>; 9],
-}
-
-impl Display for Player {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(f, "{}", self.name)
-    }
 }
