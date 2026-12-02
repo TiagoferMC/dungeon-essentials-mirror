@@ -9,7 +9,6 @@ use lib as _;
 )]
 mod dungeon_essentials_lib {
     use common::raylib::prelude::*;
-    use common::*;
     use hot_lib_reloader::LibReloader;
     use std::sync::{OnceLock, RwLock};
 
@@ -24,23 +23,61 @@ mod dungeon_essentials_lib {
         })
     }
 
-    pub fn manual_reload() {
-        match loader().write().unwrap().update() {
+    pub fn init_state() -> *mut () {
+        let guard = loader().read().unwrap();
+        let f = unsafe {
+            guard.get_symbol::<extern "C" fn() -> *mut ()>(b"init_state\0")
+        }
+        .unwrap();
+        f()
+    }
+
+    pub fn manual_reload(state_ptr: &mut *mut ()) {
+        let mut guard = loader().write().unwrap();
+
+        let bytes_ptr = unsafe {
+            let ser = guard
+                .get_symbol::<unsafe extern "C" fn(*mut ()) -> *mut Vec<u8>>(
+                    b"serialize_state\0",
+                )
+                .unwrap();
+            let drop_fn = guard
+                .get_symbol::<unsafe extern "C" fn(*mut ())>(b"drop_state\0")
+                .unwrap();
+            let b = ser(*state_ptr);
+            drop_fn(*state_ptr);
+            b
+        };
+
+        match guard.update() {
             Ok(true) => println!("Reloaded `lib`!"),
-            Ok(false) => println!("No new build of `lib` found."),
+            Ok(false) => {
+                println!("No new build found (re-deserialized current build).")
+            }
             Err(e) => eprintln!("Reload failed: {e}"),
+        }
+
+        unsafe {
+            let deser = guard
+                .get_symbol::<unsafe extern "C" fn(*mut Vec<u8>) -> *mut ()>(
+                    b"deserialize_state\0",
+                )
+                .unwrap();
+            *state_ptr = deser(bytes_ptr);
         }
     }
 
-    pub fn render_battle(d: &mut RaylibDrawHandle, state: &mut State) {
+    pub fn render_battle(d: &mut RaylibDrawHandle, state_ptr: *mut ()) {
         let guard = loader().read().unwrap();
-        let func = unsafe {
-            guard.get_symbol::<fn(&mut RaylibDrawHandle, &mut State)>(
+        let f = unsafe {
+            guard.get_symbol::<unsafe extern "C" fn(&mut RaylibDrawHandle, *mut ())>(
                 b"render_battle\0",
             )
         }
-        .expect("Missing `render_battle` symbol");
-        func(d, state);
+        .unwrap();
+        unsafe {
+            f(d, state_ptr);
+        }
     }
 }
 
@@ -60,55 +97,20 @@ fn start_game_window(factor: i32) -> (RaylibHandle, RaylibThread) {
 }
 
 fn main() {
+    let mut state_ptr = dungeon_essentials_lib::init_state();
+
     let factor: i32 = 80;
     let (mut rl, thread) = start_game_window(factor);
     rl.set_target_fps(60);
 
-    let mut enemy: Enemy = Enemy::dragon();
-
-    let sword: Holdable = Holdable::Weapon(Weapon {
-        base_damage: 100,
-        stat_scaling: (Stat::Strike, 50),
-        hard_damage: 2,
-        climb: 4,
-        max_level: 6,
-        ..Default::default()
-    });
-
-    let inventory: Inventory = Inventory {
-        main_hand: Some(sword),
-        ..Default::default()
-    };
-
-    let mut player: Player = Player {
-        name: "Adventurer".to_string(),
-        level: 1,
-        class: Class::Hero,
-        health: 10000,
-        charge: 1000,
-        essence: 1000,
-        inventory,
-        stats: Stats::default(),
-        max_actions: 3,
-    };
-
-    let battle_state = BattleState {
-        status: BattleStatus::PlayerTurn,
-        player,
-        enemy,
-        actions: Vec::new(),
-    };
-
-    let mut state = State { battle_state };
-
     while !rl.window_should_close() {
         #[cfg(feature = "reload")]
         if rl.is_key_pressed(KeyboardKey::KEY_F5) {
-            dungeon_essentials_lib::manual_reload();
+            dungeon_essentials_lib::manual_reload(&mut state_ptr);
         }
 
         let mut d = rl.begin_drawing(&thread);
-        dungeon_essentials_lib::render_battle(&mut d, &mut state);
+        dungeon_essentials_lib::render_battle(&mut d, state_ptr);
     }
 
     //     println!(
