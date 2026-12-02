@@ -57,24 +57,21 @@ pub fn render_battle(d: &mut RaylibDrawHandle, state: &mut State) {
     d.draw_rectangle_rec(input_area, Color::BLACK);
 
     let max_actions = &mut state.battle_state.player.max_actions;
-    let blank = "_";
-
     if let Some(key) = d.get_key_pressed() {
-        make_keyboard_keys!(key; state.battle_state.actions; max_actions; R, U, D, L, M, H, F, P, B)
+        make_keyboard_keys!(key;
+                            state.battle_state.actions;
+                            max_actions;
+                            R, U, D, L, M, H, F, P, B)
     }
 
-    let mut text = String::new();
-    for i in 0..state.battle_state.player.max_actions {
-        if let Some(action) = state.battle_state.actions.get(i) {
-            text.push_str(action);
-        } else {
-            text.push_str(blank);
-        }
+    let blank = "_";
+    let num_blanks: usize = state.battle_state.player.max_actions
+        - state.battle_state.actions.len();
+    let mut blanks = vec![blank].repeat(num_blanks);
+    let mut actions: Vec<&str> = state.battle_state.actions.clone();
+    actions.append(&mut blanks);
 
-        if i != state.battle_state.player.max_actions - 1 {
-            text.push_str(" ");
-        }
-    }
+    let text: String = actions.join(" ");
 
     let font_size: i32 = 30;
     let text_width: f32 = d.measure_text(&text, font_size) as f32;
